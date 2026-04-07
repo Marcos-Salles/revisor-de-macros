@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisor de Macros | CX Nubank</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0F0A1E;--ink2:#2D2448;--ink3:#5C4F7C;--ink4:#9B8FBB;
+  --bg:#F8F7FC;--s0:#fff;--s1:#F3F0F9;--s2:#E8E2F5;--bd:#DDD6F0;
+  --pu:#7C3AED;--pud:#5B21B6;--pul:#A78BFA;--puxs:#F5F3FF;
+  --gr:#059669;--grbg:#ECFDF5;--grt:#064E3B;
+  --ye:#D97706;--yebg:#FFFBEB;--yet:#78350F;
+  --re:#DC2626;--rebg:#FEF2F2;--ret:#7F1D1D;
+  --blbg:#EFF6FF;--blt:#1E3A5F;
+  --r:10px;--rl:16px;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  --sh:0 1px 16px rgba(124,58,237,.08);--shm:0 6px 28px rgba(124,58,237,.16);
+}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+.topbar{background:var(--ink);height:56px;padding:0 36px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:99;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.tlogo{display:flex;align-items:center;gap:9px}
+.tlogo-ico{width:30px;height:30px;background:var(--pu);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.tlogo-txt{font-size:.9rem;font-weight:700;color:#fff;letter-spacing:-.2px}
+.tdiv{width:1px;height:18px;background:rgba(255,255,255,.12)}
+.tsub{font-size:.73rem;color:rgba(255,255,255,.42)}
+.tbadge{margin-left:auto;background:rgba(124,58,237,.3);border:1px solid rgba(167,139,250,.3);color:var(--pul);font-size:.67rem;font-family:var(--mono);padding:4px 12px;border-radius:20px}
+
+main{max-width:1100px;margin:0 auto;padding:36px 22px 80px}
+
+.steps{display:flex;align-items:center;margin-bottom:28px;gap:2px;flex-wrap:wrap}
+.si{display:flex;align-items:center;gap:7px;font-size:.75rem;font-weight:500;color:var(--ink4);padding:5px 12px 5px 8px;transition:color .2s}
+.si.active{color:var(--pu);font-weight:600}
+.si.done{color:var(--gr)}
+.sn{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.61rem;font-weight:700;background:var(--s2);color:var(--ink3);transition:all .2s;flex-shrink:0}
+.si.active .sn{background:var(--pu);color:#fff}
+.si.done .sn{background:var(--gr);color:#fff}
+.sarr{color:var(--bd);font-size:.65rem}
+
+.card{background:var(--s0);border:1px solid var(--bd);border-radius:var(--rl);overflow:hidden;margin-bottom:16px;box-shadow:var(--sh)}
+.ch{padding:16px 22px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:11px;background:var(--bg)}
+.ci{width:34px;height:34px;background:var(--puxs);border:1px solid rgba(124,58,237,.14);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.ct{font-size:.92rem;font-weight:600;color:var(--ink)}
+.cs{font-size:.72rem;color:var(--ink3);margin-top:2px}
+.cb{padding:22px}
+
+.lbl{font-size:.75rem;font-weight:600;color:var(--ink2);margin-bottom:7px;display:block}
+.irow{display:flex;gap:9px;align-items:stretch}
+.inp{flex:1;padding:11px 15px;border:1.5px solid var(--bd);border-radius:var(--r);font-family:var(--font);font-size:.84rem;color:var(--ink);background:var(--bg);transition:all .18s;outline:none}
+.inp:focus{border-color:var(--pu);box-shadow:0 0 0 3px rgba(124,58,237,.07);background:#fff}
+.inp::placeholder{color:var(--ink4)}
+
+.btn{padding:11px 20px;border-radius:var(--r);font-family:var(--font);font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:all .18s;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.bpri{background:var(--pu);color:#fff}.bpri:hover:not(:disabled){background:var(--pud);transform:translateY(-1px);box-shadow:var(--shm)}
+.bgho{background:transparent;color:var(--ink3);border:1.5px solid var(--bd)}.bgho:hover:not(:disabled){background:var(--s1);color:var(--ink)}
+.bgre{background:var(--gr);color:#fff}.bgre:hover:not(:disabled){background:#047857}
+
+.hint-block{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:13px 15px;margin-top:14px}
+.hint-block-title{font-size:.74rem;font-weight:600;color:var(--ink2);margin-bottom:8px}
+.hint-row{display:flex;gap:8px;align-items:flex-start;font-size:.73rem;color:var(--ink3);margin-bottom:5px}
+.hint-row:last-child{margin-bottom:0}
+.hint-dot{color:var(--pu);font-weight:700;flex-shrink:0}
+
+.warn-notice{display:flex;gap:9px;align-items:flex-start;padding:11px 14px;border-radius:var(--r);background:var(--yebg);border:1px solid #FDE68A;font-size:.76rem;color:var(--yet);line-height:1.55;margin-top:12px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border-radius:8px;font-size:.81rem;font-weight:500;cursor:pointer;border:1.5px solid var(--bd);background:#fff;color:var(--ink2);transition:all .18s;display:flex;align-items:center;gap:7px}
+.chip:hover{border-color:var(--pu);color:var(--pu);background:var(--puxs)}
+.chip.sel{border-color:var(--pu);background:var(--pu);color:#fff}
+.chcnt{font-size:.66rem;padding:1px 7px;border-radius:20px;font-weight:700;background:var(--s2);color:var(--ink3)}
+.chip.sel .chcnt{background:rgba(255,255,255,.22);color:#fff}
+.abar{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--bd)}
+
+/* Loading */
+.loading-wrap{padding:48px 22px;text-align:center}
+.spinner{width:40px;height:40px;border:3px solid var(--s2);border-top-color:var(--pu);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 18px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-title{font-size:1rem;font-weight:600;color:var(--ink);margin-bottom:6px}
+.loading-sub{font-size:.8rem;color:var(--ink3)}
+.progress-bar-wrap{width:100%;max-width:340px;margin:18px auto 0;height:4px;background:var(--s2);border-radius:4px;overflow:hidden}
+.progress-bar{height:100%;background:var(--pu);border-radius:4px;transition:width .4s ease}
+
+.filter-bar{display:flex;align-items:center;gap:8px;padding:13px 20px;border-bottom:1px solid var(--bd);flex-wrap:wrap;background:var(--bg)}
+.filter-label{font-size:.72rem;font-weight:600;color:var(--ink3);white-space:nowrap;margin-right:2px}
+.fbtn{padding:5px 13px;border-radius:20px;font-family:var(--font);font-size:.75rem;font-weight:600;cursor:pointer;border:1.5px solid var(--bd);background:#fff;color:var(--ink3);transition:all .18s;display:inline-flex;align-items:center;gap:5px}
+.fbtn:hover{border-color:var(--pu);color:var(--pu)}
+.fbtn.fon{background:var(--ink);border-color:var(--ink);color:#fff}
+.fbtn.f-red.fon{background:var(--re);border-color:var(--re);color:#fff}
+.fbtn.f-yellow.fon{background:var(--ye);border-color:var(--ye);color:#fff}
+.fbtn.f-green.fon{background:var(--gr);border-color:var(--gr);color:#fff}
+.fct{font-size:.68rem;opacity:.8}
+
+.twrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.77rem;min-width:860px}
+thead tr{background:var(--bg)}
+th{padding:10px 12px;text-align:left;font-weight:600;font-size:.67rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1.5px solid var(--bd);white-space:nowrap}
+td{padding:12px 12px;border-bottom:1px solid var(--bd);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg)}
+tr.hrow{display:none}
+.corig{color:var(--ink3);font-size:.75rem;line-height:1.55}
+.csugg{color:var(--ink);font-size:.75rem;line-height:1.55;font-weight:500}
+.canlz{font-size:.74rem;color:var(--ink2);line-height:1.55}
+.ctitl{font-weight:600;font-size:.79rem}
+.ctag{font-family:var(--mono);font-size:.66rem;background:var(--s1);color:var(--ink2);padding:2px 7px;border-radius:5px;white-space:nowrap;display:inline-block}
+
+.bdg{display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 7px;border-radius:20px;font-size:.69rem;font-weight:600;white-space:nowrap}
+.bdg.green{background:var(--grbg);color:var(--gr)}
+.bdg.yellow{background:var(--yebg);color:var(--ye)}
+.bdg.red{background:var(--rebg);color:var(--re)}
+.bdot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin-bottom:20px}
+.sc{background:var(--bg);border:1px solid var(--bd);border-radius:var(--r);padding:15px 16px}
+.slbl{font-size:.67rem;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.sval{font-size:1.65rem;font-weight:700;color:var(--pu);font-family:var(--mono);margin-top:3px}
+.sdsc{font-size:.69rem;color:var(--ink4);margin-top:2px}
+
+.ilist{display:flex;flex-direction:column;gap:8px}
+.ins{display:flex;align-items:flex-start;gap:9px;padding:11px 14px;border-radius:var(--r);font-size:.79rem;line-height:1.5}
+.ins.pos{background:var(--grbg);color:var(--grt)}
+.ins.warn{background:var(--yebg);color:var(--yet)}
+.ins.crit{background:var(--rebg);color:var(--ret)}
+.ins.info{background:var(--blbg);color:var(--blt)}
+.iico{font-size:.92rem;flex-shrink:0;margin-top:1px}
+
+.exec-title-bar{display:flex;align-items:center;gap:10px;margin:26px 0 14px}
+.exec-title-bar span{font-size:.7rem;font-weight:700;color:var(--ink3);white-space:nowrap;text-transform:uppercase;letter-spacing:.6px}
+.exec-title-bar::before,.exec-title-bar::after{content:'';flex:1;height:1px;background:var(--bd)}
+.exec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.exec-card{border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
+.exec-card-head{padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:.78rem;font-weight:600;border-bottom:1px solid}
+.exec-card-head.red{background:var(--rebg);color:var(--ret);border-color:#FECACA}
+.exec-card-head.yellow{background:var(--yebg);color:var(--yet);border-color:#FDE68A}
+.exec-card-head.green{background:var(--grbg);color:var(--grt);border-color:#A7F3D0}
+.exec-card-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#fff}
+.exec-item{font-size:.77rem;padding-bottom:10px;border-bottom:1px solid var(--bd)}
+.exec-item:last-child{border-bottom:none;padding-bottom:0}
+.exec-item-name{font-weight:600;color:var(--ink);font-size:.79rem;margin-bottom:4px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.exec-item-anlz{font-size:.74rem;color:var(--ink3);line-height:1.55;margin-bottom:5px}
+.exec-item-why{font-size:.73rem;color:var(--ink3);line-height:1.5;padding-left:10px;border-left:2px solid var(--pu);margin-bottom:6px}
+.exec-item-sugg-label{font-size:.72rem;font-weight:600;color:var(--ink2);margin-bottom:3px}
+.exec-item-sugg{font-size:.73rem;color:var(--ink3);line-height:1.55;background:var(--s1);border-radius:6px;padding:7px 10px}
+
+.div{display:flex;align-items:center;gap:11px;margin:26px 0 16px}
+.div span{font-size:.7rem;font-weight:700;color:var(--ink3);white-space:nowrap;text-transform:uppercase;letter-spacing:.6px}
+.div::before,.div::after{content:'';flex:1;height:1px;background:var(--bd)}
+
+.ebox{padding:11px 15px;border-radius:var(--r);background:var(--rebg);border:1px solid #FECACA;color:var(--re);font-size:.78rem;line-height:1.5;display:flex;gap:9px;align-items:flex-start;margin-top:11px}
+.hidden{display:none}
+.muted{color:var(--ink4);font-size:.73rem}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tlogo">
+    <div class="tlogo-ico">🔍</div>
+    <span class="tlogo-txt">Revisor de Macros</span>
+  </div>
+  <div class="tdiv"></div>
+  <span class="tsub">Tom de Voz e Encantamento · CX</span>
+  <span class="tbadge">Nubank</span>
+</div>
+
+<main>
+  <div class="steps">
+    <div class="si active" id="s1"><div class="sn">1</div>Planilha</div>
+    <span class="sarr">›</span>
+    <div class="si" id="s2"><div class="sn">2</div>Produto</div>
+    <span class="sarr">›</span>
+    <div class="si" id="s3"><div class="sn">3</div>Análise</div>
+    <span class="sarr">›</span>
+    <div class="si" id="s4"><div class="sn">4</div>Resultado</div>
+  </div>
+
+  <!-- FASE 1 -->
+  <div id="ph1" class="card">
+    <div class="ch"><div class="ci">📋</div>
+      <div><div class="ct">Cole o link da planilha de Macros</div>
+        <div class="cs">Google Sheets · colunas: Produto, Título, Atalho e Macro</div></div>
+    </div>
+    <div class="cb">
+      <label class="lbl">Link do Google Sheets</label>
+      <div class="irow">
+        <input id="sheetUrl" class="inp" type="text" placeholder="https://docs.google.com/spreadsheets/d/..."/>
+        <button class="btn bpri" id="btnLoad" onclick="loadSheet()">↗ Carregar</button>
+      </div>
+      <div class="hint-block">
+        <div class="hint-block-title">A planilha deve conter os seguintes campos:</div>
+        <div class="hint-row"><span class="hint-dot">·</span><span><strong>Produto</strong> — nome da fila que a macro atende</span></div>
+        <div class="hint-row"><span class="hint-dot">·</span><span><strong>Título</strong> — nome da macro</span></div>
+        <div class="hint-row"><span class="hint-dot">·</span><span><strong>Atalho</strong> — atalho da macro no Shuffle</span></div>
+        <div class="hint-row"><span class="hint-dot">·</span><span><strong>Macro</strong> — conteúdo da macro a ser analisada</span></div>
+      </div>
+      <div class="warn-notice">
+        <span style="font-size:.9rem;flex-shrink:0">⚠️</span>
+        <span><strong>Importante:</strong> a planilha deve estar compartilhada como <strong>"Qualquer pessoa com o link pode visualizar"</strong>.</span>
+      </div>
+      <div id="e1" class="ebox hidden"><span>⚠️</span><span id="e1m"></span></div>
+    </div>
+  </div>
+
+  <!-- FASE 2 -->
+  <div id="ph2" class="card hidden">
+    <div class="ch"><div class="ci">🏷️</div>
+      <div><div class="ct">Selecione o produto para análise</div>
+        <div class="cs" id="ph2sub">Produtos identificados na planilha</div></div>
+    </div>
+    <div class="cb">
+      <div class="chips" id="chips"></div>
+      <div class="abar">
+        <button class="btn bpri" id="btnAnalyze" onclick="startAnalysis()" disabled>🔬 Analisar macros</button>
+        <button class="btn bgho" onclick="goTo(1)">← Voltar</button>
+      </div>
+      <div id="e2" class="ebox hidden"><span>⚠️</span><span id="e2m"></span></div>
+    </div>
+  </div>
+
+  <!-- FASE 3: loading automático -->
+  <div id="ph3" class="card hidden">
+    <div class="ch"><div class="ci">🔬</div>
+      <div><div class="ct" id="ph3title">Analisando macros</div>
+        <div class="cs" id="ph3sub">Processando em lotes via IA</div></div>
+    </div>
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <div class="loading-title" id="loadingMsg">Iniciando análise...</div>
+      <div class="loading-sub" id="loadingSub">Isso pode levar alguns segundos por lote</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+    </div>
+    <div style="padding:0 22px 18px;display:flex;gap:8px">
+      <button class="btn bgho" onclick="cancelAnalysis()">✕ Cancelar</button>
+    </div>
+  </div>
+
+  <!-- FASE 4 -->
+  <div id="ph4" class="hidden">
+    <div class="card">
+      <div class="ch"><div class="ci">📊</div>
+        <div><div class="ct" id="rtitle">Análise de Macros</div><div class="cs" id="rsub"></div></div>
+      </div>
+      <div class="filter-bar">
+        <span class="filter-label">Filtrar por prioridade:</span>
+        <button class="fbtn fon"      id="fbAll"    onclick="setFilter('all')"   >Todas <span class="fct" id="fcAll"></span></button>
+        <button class="fbtn f-red"    id="fbRed"    onclick="setFilter('red')"   >🔴 Crítico <span class="fct" id="fcRed"></span></button>
+        <button class="fbtn f-yellow" id="fbYellow" onclick="setFilter('yellow')">🟡 Parcial <span class="fct" id="fcYellow"></span></button>
+        <button class="fbtn f-green"  id="fbGreen"  onclick="setFilter('green')" >🟢 Conforme <span class="fct" id="fcGreen"></span></button>
+      </div>
+      <div class="twrap" id="rtable"></div>
+    </div>
+    <div class="div"><span>Resumo Executivo</span></div>
+    <div class="card">
+      <div class="ch"><div class="ci">📈</div>
+        <div><div class="ct">Diagnóstico de CX · Tom de Voz e Encantamento</div>
+          <div class="cs">Análise quantitativa, qualitativa e relatório detalhado</div></div>
+      </div>
+      <div class="cb">
+        <div class="sgrid" id="rstats"></div>
+        <div class="ilist" id="rins"></div>
+        <div id="execReport"></div>
+        <div class="abar" style="margin-top:24px">
+          <button class="btn bgre" onclick="exportSheets()">⬇ Baixar (.xlsx)</button>
+          <button class="btn bgho" onclick="goTo(2)">← Outro produto</button>
+          <button class="btn bgho" onclick="goTo(1)">← Nova planilha</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let macrosByProduct={}, selProduct=null, analysisData=null, activeFilter='all', cancelled=false;
+const $=id=>document.getElementById(id);
+const sh=id=>$(id).classList.remove('hidden');
+const hd=id=>$(id).classList.add('hidden');
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+function showE(id,msg){$(id+'m').textContent=msg;sh(id);}
+function setStep(n){[1,2,3,4].forEach(i=>{const e=$('s'+i);e.className='si'+(i===n?' active':i<n?' done':'');});}
+function goTo(n){['ph1','ph2','ph3','ph4'].forEach(hd);sh('ph'+n);setStep(n);}
+
+function parseCSV(txt){
+  const lines=[];let cur='',inQ=false,row=[];
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(c==='"'){if(inQ&&txt[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+    else if(c===','&&!inQ){row.push(cur.trim());cur='';}
+    else if((c==='\n'||c==='\r')&&!inQ){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cur.trim());lines.push(row);row=[];cur='';}
+    else cur+=c;
+  }
+  if(cur||row.length){row.push(cur.trim());lines.push(row);}
+  return lines.filter(r=>r.some(c=>c));
+}
+
+async function loadSheet(){
+  hd('e1');
+  const url=$('sheetUrl').value.trim();
+  if(!url){showE('e1','Insira o link da planilha.');return;}
+  const m=url.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  if(!m){showE('e1','Link inválido. Cole o URL completo do Google Sheets.');return;}
+  const gidM=url.match(/[#&?]gid=(\d+)/);
+  const gid=gidM?gidM[1]:'0';
+  const btn=$('btnLoad');btn.disabled=true;btn.innerHTML='⏳ Carregando...';
+  try{
+    const csvUrl=`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&gid=${gid}`;
+    const res=await fetch(csvUrl);
+    if(!res.ok)throw new Error(res.status===403?'Acesso negado. Configure: Compartilhar → "Qualquer pessoa com o link" → Leitor.':`Erro ${res.status}.`);
+    const rows=parseCSV(await res.text());
+    if(rows.length<2)throw new Error('Planilha vazia.');
+    const h=rows[0].map(x=>x.toLowerCase().trim());
+    const has=k=>h.some(x=>x.includes(k));
+    if(!has('produto'))throw new Error('Coluna "Produto" não encontrada.');
+    if(!has('tít')&&!has('titulo'))throw new Error('Coluna "Título" não encontrada.');
+    if(!has('atalho'))throw new Error('Coluna "Atalho" não encontrada.');
+    if(!has('macro')&&!has('conte'))throw new Error('Coluna "Macro" não encontrada.');
+    groupRows(rows);
+    const prods=Object.keys(macrosByProduct);
+    if(!prods.length)throw new Error('Nenhuma macro encontrada.');
+    buildChips(prods);
+    $('ph2sub').textContent=`${prods.length} produto(s) · ${rows.length-1} macros`;
+    goTo(2);
+  }catch(e){showE('e1',e.message);}
+  finally{btn.disabled=false;btn.innerHTML='↗ Carregar';}
+}
+
+function groupRows(rows){
+  macrosByProduct={};
+  const h=rows[0].map(x=>x.toLowerCase().trim());
+  const idx={
+    produto:h.findIndex(x=>x.includes('produto')),
+    titulo:h.findIndex(x=>x.includes('tít')||x.includes('titulo')),
+    atalho:h.findIndex(x=>x.includes('atalho')),
+    macro:h.findIndex(x=>x.includes('macro')||x.includes('conte')),
+  };
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i],prod=(r[idx.produto]||'').trim();
+    if(!prod)continue;
+    if(!macrosByProduct[prod])macrosByProduct[prod]=[];
+    macrosByProduct[prod].push({linha:i+1,produto:prod,titulo:r[idx.titulo]||`Macro ${i+1}`,atalho:r[idx.atalho]||'',conteudo:r[idx.macro]||''});
+  }
+}
+
+function pEmoji(n){
+  n=n.toLowerCase();
+  if(n.includes('juros')||n.includes('iof'))return'💰';if(n.includes('pix'))return'⚡';
+  if(n.includes('cartão')||n.includes('cartao'))return'💳';if(n.includes('fatura'))return'📄';
+  if(n.includes('empr')||n.includes('créd')||n.includes('cred'))return'🏦';if(n.includes('conta'))return'🏧';
+  if(n.includes('bloqueio'))return'🔒';if(n.includes('fraud'))return'🛡️';if(n.includes('limit'))return'📊';
+  if(n.includes('renegocia'))return'🤝';if(n.includes('antecipa'))return'⏩';if(n.includes('saque'))return'💵';
+  if(n.includes('volunt'))return'✋';if(n.includes('portab'))return'🔄';return'📋';
+}
+
+function buildChips(prods){
+  $('chips').innerHTML=prods.map((n,i)=>`<div class="chip" id="ch${i}" onclick="selProd('${n.replace(/'/g,"\\'")}',${i})">${pEmoji(n)} ${n}<span class="chcnt">${macrosByProduct[n].length}</span></div>`).join('');
+}
+
+function selProd(name,idx){
+  selProduct=name;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));
+  $('ch'+idx).classList.add('sel');
+  $('btnAnalyze').disabled=false;
+}
+
+function cancelAnalysis(){cancelled=true;goTo(2);}
+
+function buildPrompt(produto,macros){
+  const list=macros.map((m,i)=>`[${i+1}] Linha: ${m.linha} | Título: ${m.titulo} | Atalho: ${m.atalho}\nConteúdo: ${m.conteudo}`).join('\n\n---\n\n');
+  return `Você é especialista em CX e Tom de Voz do Nubank. Analise as ${macros.length} macros do produto "${produto}".
+RESPONDA SOMENTE com JSON válido — sem texto antes/depois, sem markdown, sem backtick.
+
+{"MACRO_REVIEW":{"produto":"${produto}","rows":[{"linha":1,"produto":"${produto}","titulo":"...","atalho":"...","conteudo_original":"...","analise":"Diagnóstico técnico em 2-3 frases.","motivo":"Explique em 1-2 frases claras por que a macro precisa de ajuste (ou por que está conforme).","prioridade":"green","macro_sugerida":"Sem alterações necessárias"}],"resumo":{"principais_oportunidades":["op1","op2","op3"],"pontos_positivos":["p1"],"expectativa_melhora":"..."}}}
+
+CRITÉRIOS:
+1. Empatia: linguagem humana e acolhedora, sem tom robótico.
+2. Resolutividade: resolve o problema com clareza e completude.
+3. Tom de Voz Nu: direto, simples, sem jargão. Frases curtas.
+4. Clareza técnica: informações financeiras compreensíveis para qualquer cliente.
+5. Fechamento: orienta próximo passo ou demonstra disponibilidade.
+
+PRIORIDADE:
+- "green": conforme em todos os critérios
+- "yellow": atende parcialmente — tom, clareza ou fechamento com problemas
+- "red": não atende — problemas críticos de empatia, linguagem ou conteúdo
+
+REGRAS macro_sugerida:
+- NUNCA emojis, NUNCA ponto de exclamação
+- Se "green": escreva exatamente "Sem alterações necessárias"
+- Caso contrário: versão otimizada completa
+
+TERMINOLOGIA: "time interno/equipe interna/área interna" → "time de especialistas" (mínimo yellow).
+PLACEHOLDERS XXX: textos em caixa alta entre XXX → "red", substituir por [Inserir: descrição].
+
+MACROS:
+${list}`;
+}
+
+async function startAnalysis(){
+  if(!selProduct)return;
+  const macros=macrosByProduct[selProduct]||[];
+  if(!macros.length){showE('e2','Nenhuma macro encontrada.');return;}
+  cancelled=false;
+  $('ph3title').textContent=`Analisando: ${selProduct}`;
+  $('ph3sub').textContent=`${macros.length} macros · processando via IA`;
+  goTo(3);
+
+  const BATCH=15;
+  const batches=[];
+  for(let i=0;i<macros.length;i+=BATCH)batches.push(macros.slice(i,i+BATCH));
+
+  let allRows=[],allOps=[],allPos=[],resumoFinal='';
+
+  for(let b=0;b<batches.length;b++){
+    if(cancelled)return;
+    const pct=Math.round((b/batches.length)*100);
+    $('progressBar').style.width=pct+'%';
+    $('loadingMsg').textContent=`Lote ${b+1} de ${batches.length}`;
+    $('loadingSub').textContent=`${batches[b].length} macros neste lote · aguarde...`;
+    try{
+      const res=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:6000,
+          system:'Você é especialista em CX e Tom de Voz do Nubank. Responda SOMENTE com JSON válido, sem markdown, sem texto adicional.',
+          messages:[{role:'user',content:buildPrompt(selProduct,batches[b])}]
+        })
+      });
+      if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||`Erro ${res.status}`);}
+      const data=await res.json();
+      const raw=data.content?.find(c=>c.type==='text')?.text||'';
+      let parsed=null;
+      try{parsed=JSON.parse(raw);}catch(_){}
+      if(!parsed){const s=raw.indexOf('{'),e=raw.lastIndexOf('}');if(s>=0&&e>s)try{parsed=JSON.parse(raw.slice(s,e+1));}catch(_){}}
+      if(!parsed)throw new Error(`JSON inválido no lote ${b+1}`);
+      const inner=parsed.MACRO_REVIEW||(parsed.rows?parsed:null);
+      if(!inner?.rows)throw new Error(`Campo "rows" ausente no lote ${b+1}`);
+      allRows=allRows.concat(inner.rows);
+      if(inner.resumo){
+        allOps=allOps.concat(inner.resumo.principais_oportunidades||[]);
+        allPos=allPos.concat(inner.resumo.pontos_positivos||[]);
+        if(!resumoFinal&&inner.resumo.expectativa_melhora)resumoFinal=inner.resumo.expectativa_melhora;
+      }
+    }catch(e){
+      $('loadingMsg').textContent='Erro no lote '+(b+1);
+      $('loadingSub').textContent=e.message;
+      await new Promise(r=>setTimeout(r,2000));
+    }
+  }
+
+  if(cancelled)return;
+  $('progressBar').style.width='100%';
+  analysisData={produto:selProduct,rows:allRows,resumo:{principais_oportunidades:[...new Set(allOps)].slice(0,5),pontos_positivos:[...new Set(allPos)].slice(0,3),expectativa_melhora:resumoFinal}};
+  renderResults(analysisData);
+  goTo(4);
+}
+
+function setFilter(f){
+  activeFilter=f;
+  ['All','Red','Yellow','Green'].forEach(k=>{const b=$('fb'+k);if(b)b.className=b.className.replace(' fon','');});
+  const map={all:'fbAll',red:'fbRed',yellow:'fbYellow',green:'fbGreen'};
+  if($(map[f]))$(map[f]).className+=' fon';
+  document.querySelectorAll('#rtable tbody tr').forEach(tr=>{
+    const p=tr.getAttribute('data-p');
+    tr.classList.toggle('hrow',f!=='all'&&p!==f);
+  });
+}
+
+function renderResults(data){
+  const rows=data.rows||[],total=rows.length;
+  const green=rows.filter(r=>r.prioridade==='green').length;
+  const yellow=rows.filter(r=>r.prioridade==='yellow').length;
+  const red=rows.filter(r=>r.prioridade==='red').length;
+  const needAdj=yellow+red,pct=total>0?Math.round(needAdj/total*100):0;
+  const prod=data.produto||selProduct||'';
+  $('rtitle').textContent=`Análise de Macros · ${prod}`;
+  $('rsub').textContent=`${total} macros analisadas · ${needAdj} requerem ajuste (${pct}%)`;
+  $('fcAll').textContent=total;$('fcRed').textContent=red;$('fcYellow').textContent=yellow;$('fcGreen').textContent=green;
+  activeFilter='all';
+  ['All','Red','Yellow','Green'].forEach(k=>{const b=$('fb'+k);if(b)b.className=b.className.replace(' fon','');});
+  $('fbAll').className+=' fon';
+  $('rtable').innerHTML=`<table><thead><tr><th>Linha</th><th>Produto</th><th>Título</th><th>Atalho</th><th style="min-width:190px">Conteúdo Original</th><th style="min-width:210px">Análise CX</th><th style="min-width:190px">Macro Sugerida</th></tr></thead><tbody>${rows.map(r=>`<tr data-p="${r.prioridade||'yellow'}"><td class="muted">${esc(String(r.linha||''))}</td><td class="muted">${esc(r.produto||prod)}</td><td><span class="ctitl">${esc(r.titulo)}</span></td><td><span class="ctag">${esc(r.atalho)}</span></td><td><span class="corig">${esc(r.conteudo_original)}</span></td><td><div style="display:flex;flex-direction:column;gap:6px">${mkBadge(r.prioridade)}<span class="canlz">${esc(r.analise)}</span><span style="font-size:.72rem;color:var(--ink3);border-left:2px solid var(--pu);padding-left:8px;line-height:1.5">💡 ${esc(r.motivo||'')}</span></div></td><td><span class="csugg">${r.prioridade==='green'?'<span class="muted">Sem alterações necessárias</span>':esc(r.macro_sugerida)}</span></td></tr>`).join('')}</tbody></table>`;
+  $('rstats').innerHTML=`<div class="sc"><div class="slbl">Total</div><div class="sval">${total}</div><div class="sdsc">macros analisadas</div></div><div class="sc"><div class="slbl">Precisam ajuste</div><div class="sval" style="color:${pct>60?'var(--re)':pct>30?'var(--ye)':'var(--gr)'}">${pct}%</div><div class="sdsc">${needAdj} de ${total}</div></div><div class="sc"><div class="slbl">Conformes</div><div class="sval" style="color:var(--gr)">${green}</div><div class="sdsc">alinhadas ao TdV</div></div><div class="sc"><div class="slbl">Parciais</div><div class="sval" style="color:var(--ye)">${yellow}</div><div class="sdsc">melhorias moderadas</div></div><div class="sc"><div class="slbl">Reescrita</div><div class="sval" style="color:var(--re)">${red}</div><div class="sdsc">não atendem critérios</div></div>`;
+  const resumo=data.resumo||{},ins=[];
+  (resumo.pontos_positivos||[]).forEach(p=>ins.push({t:'pos',i:'✅',txt:p}));
+  (resumo.principais_oportunidades||[]).forEach(p=>ins.push({t:'warn',i:'🔧',txt:p}));
+  if(resumo.expectativa_melhora)ins.push({t:'info',i:'📈',txt:resumo.expectativa_melhora});
+  ins.push({t:red>0?'crit':yellow>0?'warn':'pos',i:'📊',txt:`${pct}% das macros precisam de ajuste. ${red} críticas e ${yellow} parciais. Priorize as macros vermelhas para maior impacto.`});
+  $('rins').innerHTML=ins.map(x=>`<div class="ins ${x.t}"><span class="iico">${x.i}</span><span>${esc(x.txt)}</span></div>`).join('');
+  const groups=[{key:'red',label:'🔴 Crítico — Reescrita necessária',cls:'red'},{key:'yellow',label:'🟡 Parcial — Melhorias moderadas',cls:'yellow'},{key:'green',label:'🟢 Conforme — Alinhadas ao Tom de Voz',cls:'green'}];
+  let rHtml=`<div class="exec-title-bar"><span>Relatório Detalhado por Prioridade</span></div><div class="exec-grid">`;
+  groups.forEach(g=>{
+    const grp=rows.filter(r=>r.prioridade===g.key);if(!grp.length)return;
+    rHtml+=`<div class="exec-card"><div class="exec-card-head ${g.cls}">${g.label}<span style="margin-left:auto;font-size:.71rem;opacity:.75">${grp.length} macro(s)</span></div><div class="exec-card-body">`;
+    grp.forEach(r=>{rHtml+=`<div class="exec-item"><div class="exec-item-name">${esc(r.titulo)}<span class="ctag">${esc(r.atalho)}</span></div><div class="exec-item-anlz">${esc(r.analise)}</div><div class="exec-item-why">💡 ${esc(r.motivo||'')}</div>${r.prioridade!=='green'?`<div class="exec-item-sugg-label">Macro sugerida:</div><div class="exec-item-sugg">${esc(r.macro_sugerida)}</div>`:''}</div>`;});
+    rHtml+=`</div></div>`;
+  });
+  $('execReport').innerHTML=rHtml+`</div>`;
+}
+
+function mkBadge(p){return`<span class="bdg ${p||'yellow'}"><span class="bdot"></span>${{green:'Conforme',yellow:'Parcial',red:'Crítico'}[p]||p}</span>`;}
+
+function exportSheets(){
+  if(!analysisData)return;
+  const rows=analysisData.rows||[],prod=analysisData.produto||selProduct||'Produto',resumo=analysisData.resumo||{};
+  const pl={green:'🟢 Conforme',yellow:'🟡 Parcial',red:'🔴 Crítico'};
+  const wb=XLSX.utils.book_new();
+  const ws1=XLSX.utils.aoa_to_sheet([['Linha','Produto','Título','Atalho','Conteúdo Original','Análise CX','Motivo','Prioridade','Macro Sugerida'],...rows.map(r=>[r.linha,r.produto||prod,r.titulo,r.atalho,r.conteudo_original,r.analise,r.motivo||'',pl[r.prioridade]||r.prioridade,r.prioridade==='green'?'Sem alterações necessárias':r.macro_sugerida])]);
+  ws1['!cols']=[{wch:7},{wch:18},{wch:28},{wch:18},{wch:44},{wch:44},{wch:38},{wch:18},{wch:46}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Análise Detalhada');
+  const total=rows.length,green=rows.filter(r=>r.prioridade==='green').length,yellow=rows.filter(r=>r.prioridade==='yellow').length,red=rows.filter(r=>r.prioridade==='red').length,pct=total>0?Math.round((yellow+red)/total*100):0;
+  const ws2=XLSX.utils.aoa_to_sheet([['RESUMO EXECUTIVO','',''],['Produto:',prod,''],['Data:',new Date().toLocaleDateString('pt-BR'),''],['','',''],['Total de macros:',total,''],['Precisam ajuste:',yellow+red,pct+'%'],['🔴 Crítico:',red,''],['🟡 Parcial:',yellow,''],['🟢 Conforme:',green,''],['','',''],['Pontos positivos','',''],...(resumo.pontos_positivos||['—']).map(p=>['·',p,'']),['','',''],['Oportunidades','',''],...(resumo.principais_oportunidades||['—']).map(p=>['·',p,'']),['','',''],['Expectativa de melhora','',''],[(resumo.expectativa_melhora||''),'','']]);
+  ws2['!cols']=[{wch:42},{wch:52},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Resumo Executivo');
+  const cr=rows.filter(r=>r.prioridade==='red');
+  if(cr.length){const ws3=XLSX.utils.aoa_to_sheet([['Linha','Título','Atalho','Conteúdo Original','Análise','Motivo','Macro Sugerida'],...cr.map(r=>[r.linha,r.titulo,r.atalho,r.conteudo_original,r.analise,r.motivo||'',r.macro_sugerida])]);ws3['!cols']=[{wch:7},{wch:28},{wch:18},{wch:44},{wch:44},{wch:38},{wch:46}];XLSX.utils.book_append_sheet(wb,ws3,'🔴 Críticos');}
+  const pa=rows.filter(r=>r.prioridade==='yellow');
+  if(pa.length){const ws4=XLSX.utils.aoa_to_sheet([['Linha','Título','Atalho','Conteúdo Original','Análise','Motivo','Macro Sugerida'],...pa.map(r=>[r.linha,r.titulo,r.atalho,r.conteudo_original,r.analise,r.motivo||'',r.macro_sugerida])]);ws4['!cols']=[{wch:7},{wch:28},{wch:18},{wch:44},{wch:44},{wch:38},{wch:46}];XLSX.utils.book_append_sheet(wb,ws4,'🟡 Parciais');}
+  XLSX.writeFile(wb,`Revisor de Macros - ${prod}.xlsx`);
+}
+</script>
+</body>
+</html>
